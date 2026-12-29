@@ -2,11 +2,11 @@
 <html lang="zh-CN">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>重载列车纵向动力学 · 朔黄两万吨级研究演示</title>
-<link rel="stylesheet" href="design.css?v=2.0.1"><link rel="stylesheet" href="drive.css?v=2.0.1"><link rel="icon" href="rail.svg">
+<link rel="stylesheet" href="design.css?v=3.0.0"><link rel="stylesheet" href="drive.css?v=3.0.0"><link rel="icon" href="rail.svg">
 <meta name="description" content="用浏览器观察两万吨级重载列车制动时的速度、缸压与钩力变化。合成工况科研演示。">
-<meta property="og:image" content="cover.jpg?v=2.0.1">
+<meta property="og:image" content="cover.jpg?v=3.0.0">
 <body class="landing"><style>
-body.landing{overflow:hidden;height:100dvh}html:has(body.landing){overflow:hidden}body.landing>header,body.landing>.page,body.landing>footer{visibility:hidden}
+body.landing{overflow:hidden;height:100dvh}html:has(body.landing){overflow:hidden}body.landing>header,body.landing>.page,body.landing>footer{visibility:hidden;max-height:0;overflow:hidden;padding:0;margin:0}
 #entrance{position:fixed;inset:0;z-index:999;background:#0a1f30;color:#f3f8fc;overflow-y:auto;line-height:1.5;display:flex;flex-direction:column;justify-content:center;isolation:isolate}
 #entrance>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;z-index:-2}#entrance:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(83deg,#061c2cee,#061d31cb 22%,#071a2980 41%,#0c293110 72%),linear-gradient(0deg,#091b2bc9,transparent 29%,transparent 78%,#0c253a83)}
 .introBrand{position:absolute;top:6vh;left:6.2%;font:650 13px/1.6 system-ui;letter-spacing:3px;color:white;display:flex;gap:16px;align-items:center}
@@ -31,10 +31,16 @@ body.landing{overflow:hidden;height:100dvh}html:has(body.landing){overflow:hidde
 @media(max-width:760px){#hero #startFork{font-size:12px;margin-top:7px}}
 @media(max-height:470px){#hero #startFork{display:none}}
 @media(max-width:365px){#hero .start{gap:6px}#hero button{font-size:13px;padding:0 9px}}
+#entrance>canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none}
+#entrance:before{z-index:-1}
+#entrance>img{z-index:-3}
+#motion{position:absolute;right:5.7%;top:6.1%;padding:8px 13px;border:1px solid #d3e8eb70;letter-spacing:.04em;font-size:12px;border-radius:8px;background:#0a253ba1;color:#e7fbff}
+#motion:hover{background:#0c3342}
+@media(max-width:849px),(max-height:479px){#motion,#entrance>canvas{display:none}}
 </style>
 <div id="entrance">
-<img src="cover.jpg?v=2.0.1" alt="">
-<div class="introBrand"><svg width="47" height="43" viewBox="0 0 48 44" fill="none"><path d="M4 32L20 5h10l14 27H4Z" stroke="#6de3d1" stroke-width="2.3" stroke-linejoin="round"/><path d="M18 11h14M14 18h21M9 25h30M22 5L12 40M27 5l10 35" stroke="#f5fafc" stroke-width="2.2" stroke-linecap="round"/><path d="M4 35.5H44" stroke="#102339" stroke-width="3"/></svg><span>HEAVY HAUL<br>TRAIN SIMULATOR</span></div>
+<img src="cover.jpg?v=3.0.0" alt="">
+<button id="motion" hidden aria-pressed="false">暂停画面</button><div class="introBrand"><svg width="47" height="43" viewBox="0 0 48 44" fill="none"><path d="M4 32L20 5h10l14 27H4Z" stroke="#6de3d1" stroke-width="2.3" stroke-linejoin="round"/><path d="M18 11h14M14 18h21M9 25h30M22 5L12 40M27 5l10 35" stroke="#f5fafc" stroke-width="2.2" stroke-linecap="round"/><path d="M4 35.5H44" stroke="#102339" stroke-width="3"/></svg><span>HEAVY HAUL<br>TRAIN SIMULATOR</span></div>
 <div id="hero"><h3>朔黄两万吨级编组原型</h3><h1>重载列车<br>驾驶模拟</h1>
 <p>进入驾驶室，操纵一列 2.66 公里长的重载列车。<br>掌握制动时机，减少车钩冲击。</p>
 <div class="start"><button id="explore">进入驾驶室 <span>→</span></button><button id="walk"><svg viewBox="0 0 20 20" width="17" height="17"><path fill="currentColor" d="M4 2L18 10L4 18Z"/></svg>看仿真导览</button></div><button id="startFork"><em>122 秒接管挑战</em> 亲手改变退级时机　↗</button></div>
@@ -53,7 +59,7 @@ body.landing{overflow:hidden;height:100dvh}html:has(body.landing){overflow:hidde
 <div class="topbar"><div class="stamp"><em></em>朔黄两万吨级原型 <b>·</b> 合成坡段 6028/S</div><div class="ctls"><button id="resetCam" title="复位镜头" aria-label="复位镜头"><i data-i="reset"></i></button><button id="focus" title="沉浸回放" aria-label="沉浸回放"><i data-i="expand"></i></button></div></div>
 <div id="caption" hidden></div>
 <div class="tele"><div><label>首机速度</label><strong id="speed">—</strong> <small>km/h</small></div><div><label>首机走行</label><strong id="meters">—</strong> <small>m</small></div><div><label>首机坡度</label><strong id="grade">—</strong> <small>‰</small></div><div class="ctlread"><label>列车管指令</label><strong id="air">—</strong></div><div class="ctlread"><label>首机电制动</label><strong id="electric">—</strong> <small>kN</small></div></div>
-<div class="camstrip"><div class="camopts"><i data-i="cam"></i><button data-cam="7">驾驶室</button><button data-cam="0" class="on">首机</button><button data-cam="1">从控</button><button data-cam="2">后钩</button><button data-cam="3">航拍</button><button data-cam="4">全列</button><button data-cam="5">列尾</button><button data-cam="6">坡面</button></div><span id="viewtag">三维示意 · 拖动旋转</span></div>
+<div class="camstrip"><div class="camopts"><i data-i="cam"></i><button data-cam="7">驾驶室</button><button data-cam="0" class="on">首机</button><button data-cam="1">从控</button><button data-cam="2">后钩</button><button data-cam="3">航拍</button><button data-cam="4">全列</button><button data-cam="5">列尾</button><button data-cam="8">路侧</button><button data-cam="6">坡面</button></div><span id="viewtag">三维示意 · 拖动旋转</span></div>
 </div>
 <div class="transport">
 <div class="transportline"><button id="restart" class="sq" aria-label="回到起点" title="回到起点"><i data-i="restart"></i></button><button id="play" class="primary" title="播放 / 暂停（空格键）" aria-label="播放 / 暂停"><i data-i="play"></i></button>
@@ -119,8 +125,8 @@ body.landing{overflow:hidden;height:100dvh}html:has(body.landing){overflow:hidde
 <dialog id="about"><button class="sq" id="close" aria-label="关闭说明"><i data-i="close"></i></button><span class="overline">模型与数据来源</span><h1>这段回放能说明什么？</h1>
 <h3>01　整列纵向动力学</h3><p id="model"></p>
 <h3>02　三组指令重放</h3><p>A 从空重两个静态点外推起效阈值；B 在 143.7 kPa 以下采用过原点的替代曲线。A 与 B 的控制动作也不同。B′ 沿用 B 的闸瓦力曲线和空气指令，仅提前启动电制动降级。从控动作仍滞后 2 s。</p>
-<h3>03　时间与测点</h3><p>每 0.2 s 记录一次全列状态，画面在相邻帧间插值。109、110 号钩力以 2 ms 保存，定位压峰调用该时刻的整列快照。正值表示拉伸，负值表示压缩。机车槽位不提供空气缸压预测。蓝色曲线显示所选货车的压力。线路采用合成坡度，桥梁、地貌、接触网和车辆外形为示意。</p>
+<h3>03　时间与测点</h3><p>每 0.2 s 记录一次全列状态，画面在相邻帧间插值。109、110 号钩力以 2 ms 保存，定位压峰调用该时刻的整列快照。正值表示拉伸，负值表示压缩。机车槽位不提供空气缸压预测。蓝色曲线显示所选货车的压力。线路采用合成坡度，车辆外形、桥梁、接触网、信号、天气和水平弯道均为场景示意。模型未引入天气和曲线附加阻力。</p>
 <h3>04　复核边界</h3><p>工况为事后选取的坡度过渡案例，非实际线路里程。三条名义轨迹在 BU SCC 重放，与研究存档核对。网页仅保留精简演示数据。回放序列中钩力与压力取到小数点后一位，峰值另存。时序扫描只展示存档离散结果。研究回放只读取预计算数据。驾驶体验使用纵向动力学与制动模型的 WebAssembly 移植版，根据操作实时计算。</p>
 <p class="cit">网页演示　·　精简回放　·　Three.js r160 (MIT)<br>键盘　空格播放或暂停　← → 前后 1 s　P 定位峰值　Esc 退出导览或沉浸回放</p></dialog>
 <div id="tour" hidden><span id="progress"></span><div id="tourtext"></div><button id="skip" class="sq" title="下一段" aria-label="下一段"><i data-i="next"></i></button><button id="stopTour" class="sq" title="退出导览" aria-label="退出导览"><i data-i="close"></i></button></div>
-<script src="launch.js?v=2.0.1"></script></body></html>
+<script src="launch.js?v=3.0.0"></script></body></html>

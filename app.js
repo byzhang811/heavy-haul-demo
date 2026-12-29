@@ -27,7 +27,7 @@ function chooseCam(id,now=false){
  camId=world?id:6;
  $('view').hidden=camId===6;$('profile').hidden=camId!==6;
  document.body.classList.toggle('incab',camId===7);if(camId!==6)world.choose(camId,null,now);
- $('viewtag').textContent=camId===6?'纵向压缩 · 高差放大':camId===7?'驾驶室示意 · 拖动环视':'三维示意 · 拖动旋转';
+ $('viewtag').textContent=camId===6?'纵向压缩 · 高差放大':camId===7?'驾驶室示意 · 拖动环视':camId===8?'路侧跟拍 · 点击复位切换机位':'三维示意 · 拖动旋转';
  active('[data-cam]','cam',camId);dirty=true;
 }
 function changeCase(k){
@@ -163,6 +163,7 @@ function timeBar(){
  for(let el of $$('[data-t]'))el.classList.toggle('hit',Math.abs(time-Number(el.dataset.t))<.22)
 }
 function paint(){
+ if($('view').parentNode?.id==='entrance'){dirty=false;return}
  if(window.lab?.current){dirty=false;window.lab.draw();return}
  dirty=false;
  if(page==='compare'){compare();return}
@@ -221,7 +222,7 @@ function init(){
  $('info').onclick=()=>{if(window.lab?.current){$('how').click();return}state(false);$('about').showModal()};$('close').onclick=()=>$('about').close();
  $('about').onclick=e=>{if(e.target===$('about')&&e.clientX<$('about').getBoundingClientRect().left)$('about').close()};
  $('focus').onclick=()=>{if(window.lab?.current){document.body.classList.toggle('cabfull');dirty=true;return}document.body.classList.toggle('immersive');clearGraphs();dirty=true;window.scrollTo(0,0)};
- $('resetCam').onclick=()=>{chooseCam(0,true);world?.reset()};
+ $('resetCam').onclick=()=>{chooseCam(camId<0?0:camId,true);world?.reset()};
  $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){if(window.lab?.current){$('focus').click();return}showPage('run');$('focus').click()}};
  $('csv').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF相对时间_s,相对里程_m,首机速度_kmh,首机制动级位,从控制动级位,首机电制动力_kN,从控电制动力_kN,列车管减压指令_kPa,空气制动状态,车体编号,列车管压力_kPa,制动缸压力_kPa,从控前钩力_kN,从控后钩力_kN,坡度_千分数,备注\r\n'],{type:'text/csv;charset=utf-8'}));a.download='重载列车_同步记录字段_空表.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
  window.addEventListener('resize',()=>{dirty=true;clearGraphs()});
@@ -231,6 +232,7 @@ function init(){
  if(e.key==='Escape'){if(guide>=0)endTour();else if(document.body.classList.contains('immersive'))$('focus').click();return}
  if(window.lab?.current)return;
  if(e.target.matches('select,input')||page!=='run')return;
+ if(e.code==='KeyW'&&!e.repeat)$('weather')?.click();if(e.code==='KeyL'&&!e.repeat)$('light')?.click();
  if(e.code==='Space'||['ArrowRight','ArrowLeft','KeyP'].includes(e.code)){e.preventDefault();endTour();if(e.code==='Space')$('play').click();else if(e.code==='KeyP')jumpPeak(mode);else setTime(time+(e.key==='ArrowRight'?1:-1))}
  });
  $('guide').onclick=()=>{if(guide>=0)endTour();else startStep(0)};

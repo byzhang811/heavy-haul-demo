@@ -3,7 +3,7 @@ window.lab=(()=>{
  const plant=window.railEngine,foot=document.querySelector('footer span:last-child'),before=foot.textContent;
  const nav=document.querySelector('nav'),tag=document.querySelector('.stamp'),old=tag.innerHTML;
  const ref=C.B,goal={x:ref.x[950],v:ref.v[950]},txt=(id,s)=>$(id).textContent=s;
- let current=false,go=false,ended=false,auto=false,long=false,dusk=false,peakStop=false,clock=0,prev=0,rate=2,steps=0,lastControl=-1;
+ let current=false,go=false,ended=false,auto=false,long=false,dusk=false,rain=false,clock=0,prev=0,rate=2,steps=0,lastControl=-1;
  let q,level=0,demand=0,air=0,ask=0,applied=-Infinity,released=-Infinity,lastRun=null,taken=-1,exceeded=false,failed=false,record=[],samples=[],lastWarning='',warnUntil=0;
  let branch=false,seeking=false,epoch=0;
  const oldPos=new Float64Array(218),smoothPos=new Float64Array(218);
@@ -29,6 +29,7 @@ window.lab=(()=>{
  </div>`);
  document.querySelector('.ctls').insertAdjacentHTML('afterbegin',`<button id="whistle" title="鸣笛 · H" aria-label="鸣笛"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11h6L18 5v14l-9-5H3zM8 14l2 6H7l-2-6m16-5v6"/></svg></button>
  <button id="sound" aria-label="环境声" title="开启环境声"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="soundline" d="m16 9 6 6m0-6-6 6"/></svg></button>
+ <button id="weather" aria-label="切换雨天" title="切换雨天 · W" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14a4 4 0 0 1-1-7.91A6 6 0 0 1 16.5 7a3.8 3.8 0 1 1 .7 7.54H7m1 2.9-1 2.6m6-2.6-1 3.8m6-3.8-1 2.6"/></svg></button>
  <button id="light" title="昼暮切换 · L" aria-label="昼暮切换"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20.5 13.7A9 9 0 0 1 10.3 3.5a9 9 0 1 0 10.2 10.2z"/></svg></button>`);
  $('stage').insertAdjacentHTML('beforeend',`<div id="loadingDrive" hidden><span>按 B 指令重算列车状态</span><progress id="seekbar" max="2440"></progress></div><div class="fork" id="fork" hidden>
    <b>122 s　·　此时开始退级吗？</b>
@@ -37,10 +38,10 @@ window.lab=(()=>{
  </div><div class="endview" hidden id="endview"><div><small id="labelEnd"></small><h2 id="titleEnd"></h2><p id="briefEnd"></p><p id="prevEnd"></p><div id="resultDiff"></div><button id="again">再试一次</button><button id="saveLog">导出操纵记录</button><button id="compareLab">看 B 存档</button></div></div>`);
  document.body.insertAdjacentHTML('beforeend',`<dialog id="whyLab"><button class="sq" id="hideHow">✕</button><span class="overline">驾驶体验　/　6028/S · D · B</span><h1>在坡度过渡段控制整列冲击</h1>
  <h3>先跟车，再接手</h3><p>选择“跟随 B 指令”从起点按论文工况 B 的指令重新计算。途中点击电制动级位、空气制动或“手动驾驶”即可接手。“从 122 秒接手”会重开本轮并快进，点“现在退级”会把目标设到 0 级，或选择按原指令继续。选择“换任务”可在 190 秒挑战与 6 公里长程间切换，切换会从头开始。</p>
- <h3>两种制动如何配合</h3><p>每整秒执行一次输入。电制动每秒最多改变一级，从控机车指令滞后 2 秒。空气制动减压 50 kPa，保持至少 35 秒，缓解 100 秒且尾管压达到 580 kPa 才能再次施闸。倒计时期间可预选下一动作。这是研究工况的控制约束，不能用于实车操纵。</p>
+ <h3>试试车内手柄</h3><p>驾驶室内上下拖动左手柄调整电制动，右手柄下拉施闸、上推缓解。手柄显示实际执行位置。拖动窗外区域转头，滚轮调整视野。切到“路侧”可看列车从固定机位经过。</p><p>雨天会联动雨刷、车窗、天空和轨面反光。缓弯、景观、信号和天气只参与视听呈现，未加入曲线阻力或雨天黏着变化。线路纵坡和控制约束沿用研究工况。</p><h3>两种制动如何配合</h3><p>每整秒执行一次输入。电制动每秒最多改变一级，从控机车指令滞后 2 秒。空气制动减压 50 kPa，保持至少 35 秒，缓解 100 秒且尾管压达到 580 kPa 才能再次施闸。倒计时期间可预选下一动作。这是研究工况的控制约束，不能用于实车操纵。</p>
  <h3>读数与任务</h3><p>手动驾驶直接使用论文纵向动力学与制动模型的浏览器移植版。218 个车体、217 个连接，力学步长 2 ms，气路步长 50 ms。车体运动在步间做显示插值。实时钩力取最近一个力学步，压峰和拉峰逐步统计。受浮点运算影响，重算可能与存档不同。“仿真回放”读取单独保存的原始研究轨迹。</p>
  <p>进度条橙线是 B 存档的同期位置。橙色为压缩，青色为拉伸。点击底部色带查看不同测点。短程挑战对比相同时间下的走行距离和速度，容差按游戏设定。长程挑战检查 420 秒内能否通过 6 km，按 0.2 秒采样检查全列 80 km/h 标记。这里不复现论文的完整控制器评分。</p>
- <h3>快捷键</h3><p>空格暂停或继续　← → 调整电制动　A 施闸　R 缓解　C 切换视角　L 切换光照　H 鸣笛。行车音效为程序合成，默认关闭。</p></dialog>`);
+ <h3>快捷键</h3><p>空格暂停或继续　← → 调整电制动　A 施闸　R 缓解　C 切换视角　L 切换光照　W 切换雨天　H 鸣笛。行车音效为程序合成，默认关闭。</p></dialog>`);
  let sound=makeRailSound();
  function warn(msg){lastWarning=msg;warnUntil=performance.now()+2600;dirty=true}
  function update(){
@@ -146,7 +147,7 @@ function dial(){
   if(seeking)return;
   let frac=ended?1:Math.min(1,clock/.05),x=lerp(oldPos[0],q.x,frac);
   for(let j=0;j<218;j++)smoothPos[j]=x-lerp(oldPos[j],q.positions[j],frac);
-  let viewQ={...q,x,level,air,offsets:smoothPos};
+  let viewQ={...q,x,level,air,offsets:smoothPos,viewTime:Math.max(0,q.t-(1-frac)*.05)};
   $('tags').hidden=!(camId===4||camId===2);
   if(camId===6)profile(viewQ);else if(world){world.draw(viewQ,smoothPos);if(!$('tags').hidden)markView(viewQ)}
   distribution(q);dial();plot();
@@ -165,7 +166,7 @@ function dial(){
   txt('peakLive',q.peak.kn.toFixed(1)+' kN');txt('tensionLive',q.tension.kn.toFixed(1)+' kN');
   txt('when',q.peak.kn>.05?'压峰　'+q.peak.link+' 号 · '+q.peak.t.toFixed(3)+' s':'等待受力变化');
   txt('notice',ended?'本轮已结束　·　合成场景演示，不能直接用于行车决策':failed?'计算暂停，请重置本轮':performance.now()<warnUntil?lastWarning:ask!==air?'已预选'+(ask?'施闸':'缓解')+'，待满足条件后自动生效':auto?(!go?'已暂停　·　按 B 指令继续，或手动接管':'正在按存档指令计算，操作任一制动即可接手'):(exceeded?'曾触发 80 km/h 标记　':'')+(long?'通过 6 km':'目标 '+goal.v.toFixed(1)+' km/h')+'　·　首机电制动 '+Math.abs(q.motor[0]).toFixed(0)+' kN　·　尾管 '+q.bp[217].toFixed(0)+' kPa');
-  if(go)sound.update(q)
+  if(go)sound.update(q,rain,camId===7)
  }
  async function keyPoint(){
   if(seeking)return;
@@ -195,6 +196,7 @@ function dial(){
  $('changeCourse').onclick=()=>{long=!long;start(false);sound.quiet()};
  $('pace').onclick=()=>{rate=rate===1?2:rate===2?4:rate===4?.5:1;update()};
  $('how').onclick=()=>{go=false;update();sound.quiet();$('whyLab').showModal()};$('hideHow').onclick=()=>$('whyLab').close();
+ $('weather').onclick=()=>{rain=!rain;world?.weather(rain);document.body.classList.toggle('raining',rain);$('weather').classList.toggle('active',rain);$('weather').setAttribute('aria-pressed',String(rain));$('weather').title=rain?'停止降雨 · W':'切换雨天 · W';dirty=true};
  $('light').onclick=()=>{dusk=!dusk;world?.dusk(dusk);document.body.classList.toggle('dusk',dusk);$('light').classList.toggle('active',dusk);dirty=true};
  $('sound').onclick=()=>sound.toggle();$('whistle').onclick=()=>sound.horn();
  $('applyAir').onclick=()=>setAir(50);$('releaseAir').onclick=()=>setAir(0);
@@ -210,8 +212,8 @@ function dial(){
   if(e.code==='Space'){if(!e.repeat)toggle()}
   else if(e.key==='ArrowRight'||e.key==='ArrowLeft')eLevel(demand+(e.key==='ArrowRight'?1:-1));
   else if(e.code==='KeyA')setAir(50);else if(e.code==='KeyR')setAir(0);
-  else if(e.code==='KeyC'){const list=[7,0,1,2,3,4,5,6];document.querySelector('[data-cam="'+list[(list.indexOf(camId)+1)%list.length]+'"]').click()}
-  else if(e.code==='KeyL')$('light').click();else if(e.code==='KeyH'){if(!e.repeat)sound.horn()}
+  else if(e.code==='KeyC'){const list=[7,0,1,2,3,4,5,8,6];document.querySelector('[data-cam="'+list[(list.indexOf(camId)+1)%list.length]+'"]').click()}
+  else if(e.code==='KeyW'){if(!e.repeat)$('weather').click()}else if(e.code==='KeyL')$('light').click();else if(e.code==='KeyH'){if(!e.repeat)sound.horn()}
   else if(e.key==='Escape')document.body.classList.remove('cabfull');else return;
   e.stopImmediatePropagation();e.preventDefault()
  },true);
