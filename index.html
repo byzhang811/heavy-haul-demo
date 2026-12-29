@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>重载列车纵向动力学 · 朔黄两万吨级研究演示</title>
+<link rel="stylesheet" href="design.css"><link rel="stylesheet" href="drive.css"><link rel="icon" href="rail.svg">
+<meta name="description" content="用浏览器观察两万吨级重载列车制动时的速度、缸压与钩力变化。合成工况科研演示。">
+<meta property="og:image" content="cover.jpg">
+<body class="landing"><style>
+body.landing{overflow:hidden;height:100dvh}html:has(body.landing){overflow:hidden}body.landing>header,body.landing>.page,body.landing>footer{visibility:hidden}
+#entrance{position:fixed;inset:0;z-index:999;background:#0a1f30;color:#f3f8fc;overflow-y:auto;line-height:1.5;display:flex;flex-direction:column;justify-content:center;isolation:isolate}
+#entrance>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;z-index:-2}#entrance:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(83deg,#061c2cee,#061d31cb 22%,#071a2980 41%,#0c293110 72%),linear-gradient(0deg,#091b2bc9,transparent 29%,transparent 78%,#0c253a83)}
+.introBrand{position:absolute;top:6vh;left:6.2%;font:650 13px/1.6 system-ui;letter-spacing:3px;color:white;display:flex;gap:16px;align-items:center}
+#hero{padding:30px 6.2%;width:max-content;max-width:100%}
+#hero h1{font-size:clamp(44px,4.65vw,91px);line-height:1.17;letter-spacing:-.027em;margin:18px 0 23px;font-weight:680;color:#f4f9ff}
+#hero h3{font-size:clamp(14px,1.12vw,22px);color:#87f0e0;letter-spacing:3px;font-weight:600}
+#hero p{font-size:clamp(16px,1.24vw,22px);line-height:1.8;color:#ebf3fb;margin:0 0 38px}
+#hero .start{display:flex;gap:14px}#hero button{display:flex;align-items:center;gap:16px;font-weight:650;font-size:16px;padding:0 24px;height:55px;border-radius:8px;background:#68e6d3;color:#092739;box-shadow:0 5px 16px #091a2916}
+#hero #walk{background:#142f4090;color:white;border:1px solid #ffffff82}#hero button:hover{filter:brightness(1.13);transform:translateY(-2px)}
+#entrance .disclaim{position:absolute;bottom:5.7%;display:flex;gap:15px;left:6.2%;right:6.2%;justify-content:space-between;color:#dfedf6;font-size:14px;line-height:1.8}
+#loading{font-size:13px;color:#c5f1ed;letter-spacing:.5px}
+#hero button:focus-visible{outline:3px solid white;outline-offset:4px}
+@media (max-width:760px) and (orientation:portrait){#entrance{justify-content:flex-end;background:#0a1f30}
+#entrance>img{height:48%;object-position:63% 50%}#entrance:before{background:linear-gradient(to bottom,#0d243b90,transparent 17%,transparent 27%,#0a1f30 48%)}
+.introBrand{top:4%;font-size:10px}#entrance .disclaim{font-size:11px;bottom:3%;display:block}#loading{display:block;font-size:11px}
+#hero{padding-bottom:14vh}#hero h1{font-size:clamp(36px,5.4vh,55px);margin:8px 0 14px}#hero h3{font-size:13px}#hero p{font-size:14px;margin-bottom:24px}
+#hero button{height:47px;padding:0 15px;font-size:14px;gap:9px}#hero .start{gap:10px}}
+@media(max-height:610px){.introBrand{display:none}#hero h1{font-size:clamp(24px,7vh,40px);margin:6px 0 12px}#hero p{font-size:13px;margin-bottom:14px}#hero button{font-size:14px;height:40px;padding:0 12px}#entrance .disclaim,#loading{font-size:11px}}
+</style>
+<div id="entrance">
+<img src="cover.jpg" alt="">
+<div class="introBrand"><svg width="47" height="43" viewBox="0 0 48 44" fill="none"><path d="M4 32L20 5h10l14 27H4Z" stroke="#6de3d1" stroke-width="2.3" stroke-linejoin="round"/><path d="M18 11h14M14 18h21M9 25h30M22 5L12 40M27 5l10 35" stroke="#f5fafc" stroke-width="2.2" stroke-linecap="round"/><path d="M4 35.5H44" stroke="#102339" stroke-width="3"/></svg><span>HEAVY HAUL<br>TRAIN DYNAMICS</span></div>
+<div id="hero"><h3>朔黄两万吨级编组原型</h3><h1>重载列车<br>纵向动力学仿真</h1>
+<p>亲手控制一列 2.66 公里长的重载列车，<br>观察制动与缓解如何改变车钩力。</p>
+<div class="start"><button id="explore">开始驾驶体验 <span>→</span></button><button id="walk"><svg viewBox="0 0 20 20" width="17" height="17"><path fill="currentColor" d="M4 2L18 10L4 18Z"/></svg>看仿真导览</button></div></div>
+<div class="disclaim"><span>科研演示　/　合成坡段与示意车辆，未经实车验证</span><span id="loading" role="status">正在载入演示数据…</span></div></div>
+
+<header>
+<div class="brand"><svg width="47" height="43" viewBox="0 0 48 44" fill="none"><path d="M4 32L20 5h10l14 27H4Z" stroke="#6de3d1" stroke-width="2.3" stroke-linejoin="round"/><path d="M18 11h14M14 18h21M9 25h30M22 5L12 40M27 5l10 35" stroke="#f5fafc" stroke-width="2.2" stroke-linecap="round"/><path d="M4 35.5H44" stroke="#102339" stroke-width="3"/></svg><div><strong>重载列车纵向动力学</strong><small>HEAVY HAUL  /  DYNAMICS LAB</small></div></div>
+<nav><button data-page="run" class="on">仿真回放</button><button data-page="compare">时序对比</button><button data-page="verify">实测验证需求</button></nav>
+<div class="hact"><button id="guide" class="guidebtn"><i data-i="play"></i>自动导览</button><button id="info" class="sq" title="模型与数据说明" aria-label="模型与数据说明"><i data-i="info"></i></button><button id="full" class="sq" title="全屏" aria-label="全屏"><i data-i="expand"></i></button></div>
+</header>
+<main id="run" class="page">
+<div class="workspace">
+<div class="box theatre">
+<div id="stage">
+<canvas id="view" aria-label="合成坡段三维列车示意，可拖动旋转和滚轮缩放"></canvas><canvas id="profile" hidden></canvas><canvas id="tags" style="pointer-events:none" aria-hidden="true"></canvas>
+<div class="topbar"><div class="stamp"><em></em>朔黄两万吨级原型 <b>·</b> 合成坡段 6028/S</div><div class="ctls"><button id="resetCam" title="复位镜头" aria-label="复位镜头"><i data-i="reset"></i></button><button id="focus" title="沉浸回放" aria-label="沉浸回放"><i data-i="expand"></i></button></div></div>
+<div id="caption" hidden></div>
+<div class="tele"><div><label>首机速度</label><strong id="speed">—</strong> <small>km/h</small></div><div><label>首机走行</label><strong id="meters">—</strong> <small>m</small></div><div><label>首机坡度</label><strong id="grade">—</strong> <small>‰</small></div><div class="ctlread"><label>列车管指令</label><strong id="air">—</strong></div><div class="ctlread"><label>首机电制动</label><strong id="electric">—</strong> <small>kN</small></div></div>
+<div class="camstrip"><div class="camopts"><i data-i="cam"></i><button data-cam="0" class="on">首机</button><button data-cam="1">从控</button><button data-cam="2">后钩</button><button data-cam="3">航拍</button><button data-cam="4">全列</button><button data-cam="5">列尾</button><button data-cam="6">坡面</button></div><span id="viewtag">三维示意 · 拖动旋转</span></div>
+</div>
+<div class="transport">
+<div class="transportline"><button id="restart" class="sq" aria-label="回到起点" title="回到起点"><i data-i="restart"></i></button><button id="play" class="primary" title="播放 / 暂停（空格键）" aria-label="播放 / 暂停"><i data-i="play"></i></button>
+<div class="timer"><span id="clock">0.000</span><span class="timemax"> / 190 s</span></div>
+<div class="space"></div>
+<button id="microPrev" class="step" title="前移 2 毫秒">−2 ms</button><button id="microNext" class="step" title="后移 2 毫秒">+2 ms</button>
+<select id="rate" aria-label="回放速度"><option value=".1">0.1×</option><option value=".5">0.5×</option><option value="1">1×</option><option selected value="2">2×</option><option value="5">5×</option><option value="10">10×</option></select>
+<button id="peak" class="peakbtn"><i data-i="peak"></i>定位压峰</button></div>
+<div id="track"><input type="range" id="seek" min="0" max="190" step=".002" aria-label="回放时间"><div id="marks"></div></div>
+</div>
+</div>
+<aside class="box">
+<div class="bar"><h2>运行工况</h2><span class="eyebrow" id="runlabel">规则控制 · 仿真</span></div>
+<div class="seg"><button data-case="A">A 基准</button><button data-case="B" class="on">B 对照</button><button data-case="early">B′ 提前退级</button></div>
+<div id="scenario" class="sub"></div>
+<div class="metric"><div class="bar"><h3 id="flabel"></h3><small id="sign">压缩</small></div>
+<div class="value"><b id="fval"></b> kN</div>
+<canvas id="forcePlot" class="plot" aria-label="连接力随时间变化"></canvas></div>
+<div class="metric"><div class="bar"><h3 id="plabel"></h3><button class="tiny" id="swapP">切至列车管</button></div>
+<div class="value"><b id="pval"></b> kPa</div>
+<canvas id="pressPlot" class="plot" aria-label="所选车辆压力历史"></canvas></div>
+<div class="peakline"><i data-i="peak"></i><span>全列压峰</span><strong id="max"></strong><span id="maxT"></span></div>
+</aside>
+</div>
+<section class="box ribbon">
+<div class="bar"><h2>全列分布</h2><span class="sub consist">2 台双节机车　216 辆 C80　2,662.6 m</span><div class="space"></div><span class="heatlabel"><b></b>压缩 <b></b>拉伸 <b></b>缸压</span><button id="to110" class="tiny">回到 110 号钩</button></div>
+<canvas id="distribution" tabindex="0" aria-label="点击或按左右键选取全列任一连接与邻车"></canvas>
+<div class="bar base"><span id="detail"></span><span class="hint">点击色带选择钩位与相邻货车</span></div>
+</section>
+</main>
+<main id="compare" class="page" hidden>
+<div class="pagehead"><div><span class="overline">02　/　同一合成坡段 · 6028/S</span><h1>电制动开始退级的时刻，如何影响纵向冲击？</h1></div><button class="outline" id="back1">返回回放 <i data-i="arrow"></i></button></div>
+<div class="cmpgrid">
+<section class="box bigplot"><div class="bar"><h2>从控机车后钩 · 110 号</h2><span class="sub">纵向力 / kN　拉正压负</span></div>
+<div class="legend" id="legend"></div><canvas class="plot" id="cmpplot"></canvas><div id="cmpread"></div>
+<div class="sub">拖动图中时间线，同步查看三个工况。B 与 B′ 在 122 s 前共用相同指令，曲线重叠。</div></section>
+<section class="box comparison"><h2>190 秒内的全列最大压钩力</h2><div id="compareCards"></div>
+<p class="notetext">B′ 的最大值转移到 18.070 s 的另一次冲击。三个全段峰值都在 110 号钩。点击任一峰值，进入对应瞬间。</p></section>
+</div>
+<section class="box lab"><div><div class="bar"><h2>全列最大压缩力</h2><button id="other" class="outline">看 128 s</button></div><p>固定 B 曲线，106 s 缓解。滑动选择已计算的首机电制动退级时刻。</p><div class="labvalue"><strong id="rtime"></strong> s <i data-i="arrow"></i><strong id="rpeak"></strong> kN</div><input type="range" id="ramp" aria-label="选择存档中的退级时刻" step="1"><div class="bar base"><span id="limits"></span><span id="peaked"></span></div></div>
+<div><canvas id="sweep" class="plot"></canvas></div>
+<div class="insight"><h3>怎样理解这个对照？</h3><p id="insight">B 在退级指令前已达约 922 kN。B′ 是固定指令干预，不能把峰值归因于退级瞬间。</p><p>另一次回放改为 121 s 缓解，122 s 和 140 s 退级的峰值分别为 729.0 和 701.1 kN。提前退级的效果随缓解时机而变。</p></div></section>
+</main>
+<main id="verify" class="page" hidden>
+<div class="pagehead"><div><span class="overline">03　/　联合验证建议</span><h1>先用一次完整的制动与缓解，核对峰值发生的时刻</h1></div><button class="outline" id="back2">返回回放 <i data-i="arrow"></i></button></div>
+<div class="verifygrid">
+<section class="box evidence"><h2>已发表试验与模型重建的差距</h2>
+<p>以下两项公开试验与 6028/S 回放相互独立。线路与操纵记录不完整，数值用于定位模型缺口。</p>
+<div class="legend"><span><b style="background:#163e61"></b>公开试验</span><span><b style="background:#159f90"></b>模型重建</span></div>
+<div id="fieldbars"></div>
+<p class="note">大秦制动试验中，模型峰值接近实测，停车距离却短了约三分之一。仅有峰值不能验证全过程。</p>
+<p class="cit">魏伟、胡杨（2012），表 4，DOI 10.19818/j.cnki.1671-1637.2012.05.006<br>杨兴光、魏伟（2019），表 3，DOI 10.12677/ojtt.2019.82016<br>本课题按公开试验信息近似重建。两项采用各自假设的平直线路和分阶段制动过程。</p></section>
+<section class="box request"><h2>建议提供的最小脱敏记录</h2><p>优先考虑一趟朔黄两万吨级重载列车，在同一时间轴上保留施闸前、制动、缓解和恢复阶段。</p>
+<div class="item"><span>01</span><div><h3>首机速度与操纵记录</h3><p>时间、速度、里程、空气减压与缓解指令，主从机电制动力或级位。</p></div></div>
+<div class="item"><span>02</span><div><h3>压力传递与车辆响应</h3><p>已知车位的制动缸压力，尽量同时保留列车管压力。注明车位、单位和原始采样率。无需重采样。</p></div></div>
+<div class="item"><span>03</span><div><h3>从控机车前后钩力</h3><p>至少一个可定位的钩位，优先前后同时。标明拉压符号、滤波、时钟偏差和测点位置。</p></div></div>
+<div class="item"><span>04</span><div><h3>编组与工况</h3><p>车型、载重、编组顺序和相对里程坡度。可去除司机身份、车次、具体日期及地理坐标。</p></div></div>
+<button class="guidebtn" id="csv"><i data-i="save"></i>导出空白字段模板</button></section>
+</div>
+<section class="box plan"><h2>拿到数据后怎么验证</h2><div class="steps"><b>记录对时</b><i data-i="arrow"></i> 回放原始指令 <i data-i="arrow"></i> 核对缸压与速度 <i data-i="arrow"></i> 核对同一钩位峰值与峰时</div><p>先返还事件对照图和偏差清单，再用独立片段验证。无钩力记录时，先核对压力与速度。数据可留在合作方环境，按双方约定处理使用和发表权限。</p></section>
+</main>
+<footer><span>科研演示　/　合成线路与示意车辆，未经实车验证，不用于行车决策</span><span>6028/S　·　SCC　·　2 ms</span></footer>
+<dialog id="about"><button class="sq" id="close" aria-label="关闭说明"><i data-i="close"></i></button><span class="overline">模型与数据来源</span><h1>这段回放能说明什么？</h1>
+<h3>01　整列纵向动力学</h3><p id="model"></p>
+<h3>02　三组指令重放</h3><p>A 从空重两个静态点外推起效阈值；B 在 143.7 kPa 以下采用过原点的替代曲线。A 与 B 的控制动作也不同。B′ 沿用 B 的闸瓦力曲线和空气指令，仅提前启动电制动降级。从控动作仍滞后 2 s。</p>
+<h3>03　时间与测点</h3><p>每 0.2 s 记录一次全列状态，画面在相邻帧间插值。109、110 号钩力以 2 ms 保存，定位压峰调用该时刻的整列快照。正值表示拉伸，负值表示压缩。机车槽位不提供空气缸压预测。蓝色曲线显示所选货车的压力。线路采用合成坡度，桥梁、地貌、接触网和车辆外形为示意。</p>
+<h3>04　复核边界</h3><p>工况为事后选取的坡度过渡案例，非实际线路里程。三条名义轨迹在 BU SCC 重放，与研究存档核对。网页仅保留演示所用数据，钩力与压力取到小数点后一位。时序扫描只展示存档离散结果。研究回放只读取预计算数据。驾驶体验采用独立的简化模型，在浏览器中实时演算。</p>
+<p class="cit">网页演示　·　精简回放　·　Three.js r160 (MIT)<br>键盘　空格播放或暂停　← → 前后 1 s　P 定位峰值　Esc 退出导览或沉浸回放</p></dialog>
+<div id="tour" hidden><span id="progress"></span><div id="tourtext"></div><button id="skip" class="sq" title="下一段" aria-label="下一段"><i data-i="next"></i></button><button id="stopTour" class="sq" title="退出导览" aria-label="退出导览"><i data-i="close"></i></button></div>
+<script src="launch.js"></script></body></html>

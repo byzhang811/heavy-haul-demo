@@ -1,0 +1,31 @@
+.console,.road,.driving aside,.driving .transport{display:none}
+.driving .console{display:flex}.driving .road{display:block}
+.console{padding:19px 21px;flex-direction:column;gap:15px}
+.cltop{display:flex;align-items:center;justify-content:space-between}
+.objective{background:#ecf6f6;color:#0d605d;border-radius:12px;padding:13px 16px}
+.objective span{font-size:12px;display:block}.objective strong{font-size:clamp(16px,1.35vw,22px);line-height:1.45}
+.objective>div,#labhint{font-size:13px;line-height:1.5;color:#486476}.objective>div{margin-top:4px}
+.levels{display:flex;gap:5px;margin-top:7px;padding:4px;background:#eef3f8;border-radius:9px}
+.levels button{flex:1;padding:9px 0;font-size:14px;font-weight:600;color:#3d5970}
+.levels button.sel{background:#08786f;color:white;border-radius:7px;box-shadow:0 3px 5px #00304911}
+#airLevel button.sel{background:#195d89}
+.monitor{display:flex;flex-direction:column;border-top:1px solid #dde7ed;flex:1;padding-top:14px;min-height:134px;gap:5px}
+#labPlot{display:block;width:100%;min-height:32px;flex:1;height:0}
+#peakLive{color:#b64f1f;font-size:18px}#liveForce{font-size:19px}
+#labhint{padding:9px 11px;background:#f1f6f8;border-radius:9px}
+.road{padding:15px 24px 20px}.road .bar{gap:12px}.roadline{background:#dfe8ee;height:6px;border-radius:6px;overflow:hidden;margin-top:14px}
+.roadline i{width:0;display:block;height:100%;background:#0c9b8b}
+.road #engine{min-width:104px;background:#0a776f;color:white}.road #engine:hover{background:#11615e}.road #pace{font-size:14px;height:33px;padding:0 12px}.road #left{font-size:16px}
+.endview{position:absolute;background:#081e2ea8;inset:0;display:grid;place-items:center;z-index:9}
+.endview>div{padding:27px;background:#102c43;color:#f8fdff;border:1px solid #ffffff27;border-radius:16px;box-shadow:0 14px 38px #04172970;max-width:94%}
+.endview small{color:#77dfd2}.endview h2{font-size:26px;margin:9px 0}.endview p{font-size:15px;color:#e7f3f7}.endview button{display:inline-flex;margin:15px 10px 0 0;vertical-align:middle}
+#hideHow{float:right}nav{gap:clamp(12px,1.7vw,31px)}#whyLab p{line-height:1.75;margin:7px 0 15px;color:#425c70}
+@media(max-height:880px) and (min-width:1000px){.console{gap:9px;padding:13px 16px}.levels button{padding:6px 0}.monitor{padding-top:8px;gap:3px;min-height:117px}.objective{padding:9px 12px}.objective>div{margin-top:0}.levels{margin-top:3px}.road{padding:10px 19px 14px}#labhint{font-size:12px;padding:7px 8px}.console .bar h3{font-size:14px}.roadline{margin-top:10px}#liveForce,#peakLive{font-size:16px}}
+@media(max-width:999px){.driving .theatre{height:clamp(358px,52vh,544px)}.driving .console{display:grid;grid-template-columns:1fr 1fr;gap:14px}.cltop,.objective,#labhint,.monitor{grid-column:span 2}.monitor{min-height:190px}.objective{display:flex;align-items:center;gap:7px}.objective span{display:none}}
+@media(max-width:645px){nav{justify-content:space-between;gap:0}nav button{font-size:13px}#hero button{padding:0 13px}.driving .theatre{height:clamp(327px,47dvh,463px)}
+.driving .console{padding:11px 13px;gap:9px}.cltop{order:2}.objective>div{display:none}.objective{order:0;padding:7px 10px;justify-content:space-between}
+.objective:after{content:"尽量减小压钩力";font-size:12px}.objective strong{font-size:15px}
+.lever{grid-column:span 2;order:1}.levels{margin-top:3px;padding:3px}.levels button{padding:8px 0;font-size:14px}.lever h3{font-size:14px}.monitor{order:3;min-height:148px}.cltop h2{font-size:15px}#labhint{order:4}.road{padding:9px 11px 11px}.road .bar{gap:6px}.road #engine{min-width:76px;padding:7px 10px}
+.road #left{font-size:12px}.road #pace{padding:0 9px}.road .outline{font-size:12px;padding:7px 8px}.roadline{margin-top:8px;height:4px}
+.driving .stamp{font-size:11px}.endview>div{padding:15px}.endview p{font-size:12px}.endview h2{font-size:20px}.driving .workspace{gap:10px}}
+@media(max-width:365px){#hero .start{gap:6px}#hero button{padding:0 9px;font-size:13px}nav button{font-size:12px}}
