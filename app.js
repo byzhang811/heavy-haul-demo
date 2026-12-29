@@ -11,7 +11,7 @@ function lineSlope(x){return D.route.find(r=>x<r[1])?.[2]||0}
 function elevation(x){let y=0;for(const [a,b,g] of D.route){y+=(Math.min(x,b)-a)*g/1000;if(x<=b)break}return y}
 function frame(q,t){
  const u=Math.round(t*500)/100,i=Math.min(Math.floor(u),950),j=Math.min(i+1,950),r=u-i;
- let obj={air:q.air[i],notch:q.notch?.[i]},pk=q.peak;
+ let obj={air:q.air[i],notch:q.notch?.[i],t,level:Math.abs(q.notch?.[i]||0)},pk=q.peak;
  if(Math.abs(t-pk.t)<.00001)return Object.assign(obj,pk);
  for(let k of ['x','v'])obj[k]=lerp(q[k][i],q[k][j],r);
  for(let k of ['offsets','bc','bp','f','motor'])obj[k]=q[k][i].map((e,h)=>lerp(e,q[k][j][h],r));
@@ -26,8 +26,8 @@ function active(selector,att,val){for(let el of $$(selector)){let on=el.dataset[
 function chooseCam(id,now=false){
  camId=world?id:6;
  $('view').hidden=camId===6;$('profile').hidden=camId!==6;
- if(camId<6)world.choose(camId,null,now);
- $('viewtag').textContent=camId===6?'纵向压缩 · 高差放大':'三维示意 · 拖动旋转';
+ document.body.classList.toggle('incab',camId===7);if(camId!==6)world.choose(camId,null,now);
+ $('viewtag').textContent=camId===6?'纵向压缩 · 高差放大':camId===7?'驾驶室示意 · 拖动环视':'三维示意 · 拖动旋转';
  active('[data-cam]','cam',camId);dirty=true;
 }
 function changeCase(k){
@@ -45,7 +45,7 @@ function setLink(j,move=false){
  $('swapP').textContent=pressure==='bc'?'看管压':'看缸压';
  if(move&&camId!==6){
   if(link===110)chooseCam(2);
-  else{camId=-1;world.choose(1,link-1);active('[data-cam]','cam',-1);$('viewtag').textContent='跟随 '+link+' 号连接'}
+  else{document.body.classList.remove('incab');camId=-1;world.choose(1,link-1);active('[data-cam]','cam',-1);$('viewtag').textContent='跟随 '+link+' 号连接'}
  }
  clearGraphs();dirty=true
 }
@@ -57,6 +57,7 @@ function prep(cv){
  let g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);g.lineCap='round';g.lineJoin='round';return [g,w,h]
 }
 function textAt(g,str,x,y,col='#62788c',align='left',size=11,weight=450){
+ if(g.canvas.id==="distribution"&&window.lab?.current)col="#bed2e1";
  g.font=weight+' '+size+'px "Segoe UI",system-ui,"PingFang SC","Microsoft YaHei",sans-serif';g.fillStyle=col;g.textAlign=align;g.textBaseline='middle';g.fillText(str,x,y)
 }
 function ln(g,x,y,X,Y,col,w=1){
@@ -107,16 +108,17 @@ function charts(q){
  trace('pressPlot',[series.p],[p],pressure==='bc'?0:520,pressure==='bc'?150:610,['#277db3'],pressure==='bc'?[0,75,150]:[530,570,610])
 }
 function distribution(q){
+ const live=window.lab?.current;
  let cv=$('distribution'),ctx=prep(cv);if(!ctx)return;
  let [g,w,h]=ctx,L=50,R=w-12,dx=(R-L)/218,Y=h*.57,a=h*.225,b=h*.205;
  textAt(g,'连接力',0,Y-a*.54);textAt(g,'制动缸',0,Y+b*.55);
  for(let i=0;i<218;i++){
   let x=L+dx*i,f=q.f[Math.min(i,216)],bc=q.bc[i];
   if(i<217){
-   g.fillStyle=f<0?'rgba(203,89,20,'+(.085+.915*Math.min(1,-f/940))+')':'rgba(4,144,122,'+(.09+.91*Math.min(1,f/480))+')';
+   g.fillStyle=f<0?'rgba(203,89,20,'+(.085+.915*Math.pow(Math.min(1,-f/940),live?.6:1))+')':'rgba(4,144,122,'+(.09+.91*Math.pow(Math.min(1,f/480),live?.62:1))+')';
    g.fillRect(x+dx*.5,Y-a-1,dx-.15,a)
   }
-  g.fillStyle=(i===0||i===109)?'#1a364e':'rgba(33,127,186,'+(.085+.915*clamp(bc/150,0,1))+')';g.fillRect(x,Y+1,dx-.13,b)
+  g.fillStyle=(i===0||i===109)?'#1a364e':'rgba(33,127,186,'+(.085+.915*Math.pow(clamp(bc/150,0,1),live?.71:1))+')';g.fillRect(x,Y+1,dx-.13,b)
  }
  let sx=L+link*dx;
  for(let [i,txt,align] of [[0,'首机 01','left'],[109,'从控机车 110','center'],[218,'列尾 218','right']]){
@@ -124,23 +126,24 @@ function distribution(q){
   textAt(g,txt,x,11,'#2b485e',align,w<600?10:12,630)
  }
  if(w>620)for(let j of [27,54,81,136,163,190]){textAt(g,'#'+j,L+dx*j,12,'#7c8e9e','center',10);ln(g,L+dx*j,Y-a-5,L+dx*j,Y-a-2,'#aebcc8')}
- g.strokeStyle='#102c41';g.lineWidth=1.7;g.strokeRect(sx-Math.max(2,dx*.54),Y-a-3,Math.max(4,1.08*dx),a+b+6);
- g.fillStyle='#122d42';g.beginPath();g.moveTo(sx-4,Y+b+10);g.lineTo(sx+4,Y+b+10);g.lineTo(sx,Y+b+5);g.fill();
+ g.strokeStyle=window.lab?.current?'#f4fcff':'#102c41';g.lineWidth=1.7;g.strokeRect(sx-Math.max(2,dx*.54),Y-a-3,Math.max(4,1.08*dx),a+b+6);
+ g.fillStyle=window.lab?.current?'#ddeeff':'#122d42';g.beginPath();g.moveTo(sx-4,Y+b+10);g.lineTo(sx+4,Y+b+10);g.lineTo(sx,Y+b+5);g.fill();
  cv._index=e=>(e.clientX-cv.getBoundingClientRect().left-L)/dx;
  $('detail').textContent=link+' 号'+linkName(link)+'  '+signed(q.f[link-1])+' kN　｜　'+(pickW()+1)+' 号车体  ·  缸压 '+q.bc[pickW()].toFixed(1)+' kPa　管压 '+q.bp[pickW()].toFixed(1)+' kPa'
 }
 function profile(q){
  const ctx=prep($('profile'));if(!ctx)return;
  let [g,w,h]=ctx,bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#1a3d5a');bg.addColorStop(1,'#0d2135');g.fillStyle=bg;g.fillRect(0,0,w,h);
- let X=x=>.045*w+(x+2870)/6880*.91*w,Y=x=>h*.406-elevation(x)*h*.0059;
- for(let x=-2500;x<=3500;x+=w<650?1500:1000){ln(g,X(x),h*.205,X(x),h*.637,'#ffffff1c');textAt(g,(x/1000)+' km',X(x),h*.674,'#b3c4d4','center',11)}
+ const full=window.lab?.current&&lab.state.long,endX=full?6480:4010,span=endX+2870;
+ let X=x=>.045*w+(x+2870)/span*.91*w,Y=x=>h*(full?.37:.406)-elevation(x)*h*(full?.0044:.0059);
+ for(let x=full?-2000:-2500;x<endX-300;x+=w<650?(full?2000:1500):1000){ln(g,X(x),h*.205,X(x),h*.637,'#ffffff1c');textAt(g,(x/1000)+' km',X(x),h*.674,'#b3c4d4','center',11)}
  for(let [i,r] of D.route.entries()){
-  let l=i?r[0]:-2870,end=Math.min(4010,r[1]);ln(g,X(l),Y(l),X(end),Y(end),'#d0e4ec',2);
+  let l=i?r[0]:-2870,end=Math.min(endX,r[1]);ln(g,X(l),Y(l),X(end),Y(end),'#d0e4ec',2);
   textAt(g,signed(r[2],2)+'‰',X((l+end)/2),h*.175,'#9bede0','center',w>600?15:11,600)
  }
  for(let i=217;i>=0;i--){
   let x=q.x-q.offsets[i],loc=i===0||i===109;
-  g.fillStyle=loc?'#ffb858':i<pickW()?'#c8d5dd':'#79c5c4';let ww=Math.max(loc?5:1,D.lengths[i]*w*.91/6880);
+  g.fillStyle=loc?'#ffb858':i<pickW()?'#c8d5dd':'#79c5c4';let ww=Math.max(loc?5:1,D.lengths[i]*w*.91/span);
   g.fillRect(X(x)-ww/2,Y(x)-(loc?16:9),ww-.18,loc?14:7);
   if(loc)textAt(g,i?'从控':'首机',X(x),Y(x)-29,'#ffc874','center',11,650)
  }
@@ -217,9 +220,9 @@ function init(){
  $('distribution').onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();e.stopPropagation();setLink(link+(e.key==='ArrowRight'?1:-1),true)}};
  $('info').onclick=()=>{if(window.lab?.current){$('how').click();return}state(false);$('about').showModal()};$('close').onclick=()=>$('about').close();
  $('about').onclick=e=>{if(e.target===$('about')&&e.clientX<$('about').getBoundingClientRect().left)$('about').close()};
- $('focus').onclick=()=>{if(window.lab?.current){$('full').click();return}document.body.classList.toggle('immersive');clearGraphs();dirty=true;window.scrollTo(0,0)};
+ $('focus').onclick=()=>{if(window.lab?.current){document.body.classList.toggle('cabfull');dirty=true;return}document.body.classList.toggle('immersive');clearGraphs();dirty=true;window.scrollTo(0,0)};
  $('resetCam').onclick=()=>{chooseCam(0,true);world?.reset()};
- $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){if(window.lab?.current){$('labhint').textContent='当前浏览器不支持全屏，驾驶体验仍可继续。';return}showPage('run');$('focus').click()}};
+ $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){if(window.lab?.current){$('focus').click();return}showPage('run');$('focus').click()}};
  $('csv').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF相对时间_s,相对里程_m,首机速度_kmh,首机制动级位,从控制动级位,首机电制动力_kN,从控电制动力_kN,列车管减压指令_kPa,空气制动状态,车体编号,列车管压力_kPa,制动缸压力_kPa,从控前钩力_kN,从控后钩力_kN,坡度_千分数,备注\r\n'],{type:'text/csv;charset=utf-8'}));a.download='重载列车_同步记录字段_空表.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
  window.addEventListener('resize',()=>{dirty=true;clearGraphs()});
  for(let s of ['pointermove','pointerup','wheel'])$('view').addEventListener(s,()=>dirty=true);
@@ -264,7 +267,7 @@ function loop(now){
  if(guide>=0){let p=tour[guide],elapsed=(now-gstart)/1000;if(elapsed>=p[0])startStep(guide+1);else if(p[3]){time=tick(p[2]+Math.max(0,elapsed)*p[3]);dirty=true}}
  if(running){time+=Math.max(0,Math.min((now-last)/1000,.25))*speed;if(time>=190){state(false);time=190}dirty=true}
  last=now;
- if(dirty||(page==="run"&&camId<6&&world?.inMotion()))paint();
+ if(dirty||(page==="run"&&camId!==6&&world?.inMotion()))paint();
  requestAnimationFrame(loop)
 }
 function fallback(){world=null;$$('[data-cam]').forEach(e=>e.disabled=+e.dataset.cam!==6);$('resetCam').disabled=true;chooseCam(6);$('viewtag').textContent='坡面回放 · 当前设备未启用 WebGL'}

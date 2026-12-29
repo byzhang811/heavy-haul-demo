@@ -3,7 +3,7 @@ function makeScene(canvas, D){
  const T=THREE, V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z), C=c=>new T.Color(c),rad=Math.PI/180;
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:"high-performance",preserveDrawingBuffer:true});
  renderer.outputColorSpace=T.SRGBColorSpace;
- const scene=new T.Scene(), cam=new T.PerspectiveCamera(39,2,.11,7500),M=new T.Matrix4(),tmp=new T.Object3D();
+ let evening=false,cockpit;const scene=new T.Scene(), cam=new T.PerspectiveCamera(39,2,.11,7500),M=new T.Matrix4(),tmp=new T.Object3D();
  const light=new T.DirectionalLight(0xfff2e4,2.45),amb=new T.HemisphereLight(0xeaf3ff,0xc6b7af,1.93);
  scene.add(light,light.target,amb);
  let tiny=window.innerWidth<760, software=/SwiftShader|llvmpipe/.test((()=>{let gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');return ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):''})());
@@ -19,18 +19,22 @@ function makeScene(canvas, D){
  function grade(x){return D.route.find(r=>x<r[1])?.[2]*.001||0}
  function alt(x){let a=0;for(const [l,h,g] of D.route){a+=g*.001*(Math.min(x,h)-l);if(x<=h)break}return a}
  let sky=new T.Mesh(new T.SphereGeometry(6200,36,20),new T.ShaderMaterial({
- side:T.BackSide,depthWrite:false,uniforms:{},vertexShader:"varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+ side:T.BackSide,depthWrite:false,uniforms:{dusk:{value:0}},vertexShader:"varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
  fragmentShader:[
- "varying vec3 d;float h(vec2 a){a=fract(a*vec2(.1031,.11369));a+=dot(a,a.yx+19.19);return fract(a.x*a.y*17.7);}",
+ "uniform float dusk;varying vec3 d;float h(vec2 a){a=fract(a*vec2(.1031,.11369));a+=dot(a,a.yx+19.19);return fract(a.x*a.y*17.7);}",
  "float n(vec2 p){vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);return mix(mix(h(i),h(i+vec2(1,0)),u.x),mix(h(i+vec2(0,1)),h(i+vec2(1)),u.x),u.y);}",
- "void main(){vec3 a=normalize(d);float w=clamp(a.y,0.,1.);vec3 col=mix(vec3(.805,.88,.92),vec3(.105,.38,.70),pow(w,.48));",
+ "void main(){vec3 a=normalize(d);float w=clamp(a.y,0.,1.);vec3 col=mix(vec3(.69,.81,.94),vec3(.036,.205,.50),pow(w,.48));",
  "vec2 p=a.xz/(w+.045)*2.9; float f=.50*n(p)+.26*n(p*2.15)+.14*n(p*4.51)+.07*n(p*9.)+.03*n(p*16.);",
- "col=mix(col,vec3(1,.992,.97),smoothstep(.475,.79,f)*.85*smoothstep(.032,.18,w));",
- "float l=max(0.,dot(a,normalize(vec3(.67,.63,.53))));col+=.12*pow(l,9.)+.4*pow(l,110.);gl_FragColor=vec4(col,1.);",
+ "col=mix(col,vec3(1,.992,.97),smoothstep(.471,.73,f)*.85*smoothstep(.032,.18,w));",
+ "float l=max(0.,dot(a,normalize(mix(vec3(.56,.51,.58),vec3(.98,.105,-.19),dusk))));vec3 gold=mix(vec3(1.0,.50,.265),vec3(.05,.12,.29),smoothstep(-.08,.43,w));gold+=.22*smoothstep(.44,.72,f)*vec3(1.,.67,.42);col=mix(col,gold,dusk)+mix(vec3(1.),vec3(1.,.56,.15),dusk)*(.24*pow(l,8.)+.5*pow(l,195.)+.95*pow(l,1750.));gl_FragColor=vec4(col,1.);",
  "#include <colorspace_fragment>","}"].join('\n')
  }));scene.add(sky);
- const flat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}), unlit=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+ const flat=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,shininess:34,specular:0x2b333c}), unlit=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
  flat.shadowSide=T.BackSide;
+ flat.onBeforeCompile=prog=>{
+ prog.vertexShader='varying vec3 details;\n'+prog.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ndetails=position;');
+ prog.fragmentShader='varying vec3 details;\n'+prog.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat freckle=fract(52.982*fract(dot(floor(details*81.),vec3(.06711056,.00583715,.123))));diffuseColor.rgb*=.966+freckle*.065;')
+ };
  const box=new T.BoxGeometry(),wheel=new T.CylinderGeometry(1,1,1,18),pipe=new T.CylinderGeometry(1,1,1,7);
  const unitY=V(0,1,0),colorCache={};
  function tint(c,f=1){return typeof c==='object'?c:(colorCache[c]||(colorCache[c]=C(c))).clone().multiplyScalar(f)}
@@ -98,6 +102,38 @@ function makeScene(canvas, D){
  function decal(group,mat,x,y,z,w,h,a=0){let p=new T.Mesh(new T.PlaneGeometry(w,h),mat);p.position.set(x,y,z);p.rotation.y=a;group.add(p)}
  const marks=panelTexture((c,w,h)=>{c.fillStyle='#edf7f7';c.font='italic 800 130px sans-serif';c.fillText('HXD1',48,154);c.fillStyle='#ffb632';c.fillRect(503,38,11,132);c.fillStyle='#f3f5ec';c.font='700 81px sans-serif';c.fillText('重载牵引',562,140);c.font='500 29px sans-serif';c.fillText('H E A V Y   H A U L     /     E L E C T R I C',53,216)});
  const plate=panelTexture((c,w,h)=>{c.fillStyle='#153551';c.fillRect(0,0,w,h);c.strokeStyle='#e7e6d4';c.lineWidth=9;c.strokeRect(8,8,w-16,h-16);c.font='700 126px sans-serif';c.fillStyle='#fff6dc';c.textAlign='center';c.fillText('HXD1',w/2,174)},640,226);
+ // The bogie frame stays fixed, axle paint and wheel markings rotate with each car.
+ const rings=new Batch();
+ for(let u=0;u<8;u++){
+  let a=u*Math.PI/4;
+  rings.b(0x23292b,.566*Math.sin(a),.566*Math.cos(a),0,.09,.055,.017,[0,0,-a])
+ }
+ rings.b(0xc5c4ac,0,.771,0,.054,.15,.017);
+ const rolling=rings.inst(130,false);
+ let nRoll=0;
+ function wheelsAt(x,y,a,loco){
+  let rad=loco?.575:.423,phi=-x/rad;
+  for(let axle of loco?[-13.69,-3.99,3.99,13.69]:[-3.95,3.95]){
+   for(let d of [-1,1])for(let z of [-.916,.916]){
+    let dx=axle+d*(loco?1.41:.91);
+    stamp(rolling,nRoll++,x+dx-rad*a,y+rad+dx*a,z,phi+a,rad)
+   }
+  }
+ }
+ const skyGlass=panelTexture((g,w,h)=>{
+  const lit=g.createLinearGradient(0,0,0,h);
+  lit.addColorStop(0,'#0a1924');lit.addColorStop(.25,'#183446');lit.addColorStop(.55,'#478195');lit.addColorStop(.6,'#2c4b52');lit.addColorStop(1,'#091c22');
+  g.fillStyle=lit;g.fillRect(0,0,w,h);
+  g.fillStyle='#0b192690';g.beginPath();g.moveTo(0,90);g.lineTo(54,115);g.lineTo(168,173);g.lineTo(256,110);g.lineTo(395,70);g.lineTo(480,90);g.lineTo(512,82);g.lineTo(512,h);g.lineTo(0,h);g.fill();
+  g.fillStyle='#b8e0f22b';g.transform(1,0,-.48,1,72,0);g.fillRect(95,0,40,h);g.fillRect(142,0,6,h);g.fillRect(235,0,130,h)
+ },512,280);
+ const halo=panelTexture((g,w,h)=>{
+  let v=g.createRadialGradient(64,64,0,64,64,64);
+  for(let [k,c] of [[0,'#fffff5ff'],[.09,'#fffcdcef'],[.2,'#ffe2ab68'],[.42,'#ffc06323'],[1,'#ffab5000']])v.addColorStop(k,c);
+  g.fillStyle=v;g.fillRect(0,0,w,h)
+ },128,128);
+ const fire=new T.SpriteMaterial({map:halo.map,transparent:true,blending:T.AdditiveBlending,depthWrite:false});
+ function glow(group,x,y,z,size){let lamp=new T.Sprite(fire);lamp.position.set(x,y,z);lamp.scale.setScalar(size);group.add(lamp)}
  function loco(detail){
  let group=new T.Group(),b=new Batch();
  for(let dir of [-1,1]){
@@ -115,6 +151,7 @@ function makeScene(canvas, D){
  b.b(cream,X+dir*5.98,3.08,side*1.55,4.35,.355,.045,[0,0,dir*.407]);
  b.b(black,X+dir*6.88,3.315,side*1.578,1.6,.94,.04);
  b.b(0x416271,X+dir*6.88,3.33,side*1.602,1.47,.79,.02);
+ decal(group,skyGlass,X+dir*6.88,3.33,side*1.615,1.435,.758,side>0?0:Math.PI);
  b.b(0x1b323c,X+dir*6.48,3.33,side*1.619,.044,.8,.028);
  if(detail){
  for(let k=0;k<2;k++){
@@ -147,12 +184,25 @@ function makeScene(canvas, D){
  b.b(0x252b33,nose+dir*.208,3.961,0,.165,.14,2.96);
  for(let e of [-1,1]){
  b.b(0x446374,nose+dir*.197,3.44,.68*e,.047,.833,1.198,[0,0,dir*.13]);
+ let glass=new T.Mesh(new T.PlaneGeometry(1.167,.81),skyGlass);
+ glass.rotation.order='ZXY';glass.rotation.z=dir*.13;glass.rotation.y=dir*Math.PI/2;glass.position.set(nose+dir*.223,3.44,e*.68);group.add(glass);
+ for(let y of [1.021,1.136,1.252])b.b(0x862a1c,nose+dir*.161,y,.965*e,.034,.044,.634);
+ b.b(black,nose+dir*.154,1.664,.902*e,.033,.17,.69);
+ for(let k=0;k<4;k++)b.b(0x869397,nose+dir*.175,1.608+k*.042,.902*e,.024,.011,.657);
+ b.rod(cream,.016,[nose+dir*.188,1.412,e*.52],[nose+dir*.188,1.412,e*1.28]);
  b.rod(0x0b171c,.017,[nose+dir*.286,3.01,e*1.08],[nose+dir*.213,3.53,e*.47]);
  b.b(steel,nose+dir*.156,2.315,e*1.105,.129,.296,.58);
  for(let s of [-1,1])b.cyl(s>0?0xfff8cf:0xd85536,nose+dir*.234,2.315,e*1.1+s*.125,.102,.064,2);
  b.b(cream,nose+dir*.221,2.782,e*.75,.058,.065,1.325)
  }
- b.cyl(0xf9edb8,nose+dir*.22,4.075,0,.108,.067,2);joint(b,dir*17.26,dir);
+ b.cyl(0x14202d,nose+dir*.204,4.077,0,.162,.076,2);
+ b.cyl(0x96a7a9,nose+dir*.245,4.077,0,.131,.042,2);
+ b.cyl(0xf9edb8,nose+dir*.277,4.075,0,.108,.035,2);
+ if(dir===1){
+  glow(group,nose+.316,4.075,0,1.78);
+  for(let y of [-1.1,1.1])glow(group,nose+.34,2.315,y+.125,1.035)
+ }
+ joint(b,dir*17.26,dir);
  bogie(b,X+4.85,true);bogie(b,X-4.85,true);
  b.b(0x4b4d4a,X,.694,0,4.55,.636,2.385);
  for(let a=-2;a<=2;a++)b.b(steel,X+a*.717,.7,1.246,.55,.488,.22);
@@ -245,8 +295,8 @@ function wagon(detail){
  pier.b(0xbcbcb3,0,-2.968,0,3.37,.914,4.511);
  pier.b(0xaaa99a,0,-4.222,0,2.757,1.61,4.009);
  pier.b(0xadafa5,0,-24.82,0,2.315,40,3.575);
- let track=[rail.inst(45),tie.inst(360),pylon.inst(47),span.inst(47),deck.inst(288,false),pier.inst(288,false)];
- for(let i=0;i<288;i++){let x=i*30-3600;stamp(track[4],i,x+15,alt(x+15),0,grade(x+15));stamp(track[5],i,x,alt(x),0)}
+ let track=[rail.inst(45),tie.inst(360),pylon.inst(47),span.inst(47),deck.inst(390,false),pier.inst(390,false)];
+ for(let i=0;i<390;i++){let x=i*30-3600;stamp(track[4],i,x+15,alt(x+15),0,grade(x+15));stamp(track[5],i,x,alt(x),0)}
  let lastTrack=Infinity;
  function rails(x){
  if(Math.abs(x-lastTrack)<18)return;
@@ -258,6 +308,8 @@ function wagon(detail){
  })
  }
  // Eroded mountain ridges, distant blue silhouettes and a meandering river.
+ let valley;
+ if(typeof makeValley==='function')valley=makeValley({T,scene,V,C,rand,noise,n,mix,s,sat,alt,Batch,tint,stamp,flush,flat,tiny,software});else{
  function ground(x,z){
  let dist=Math.abs(z),d=dist+45*Math.sin(x*.007)+26*Math.sin(x*.021+1),near=s(sat((dist-13)/132));
  let valley=-23+6*Math.sin(x*.00562)+5*Math.cos(x*.017);
@@ -351,19 +403,19 @@ function wagon(detail){
  for(let j=0;j<4;j++)farm.b(0x465154,X-w*.36+j*w*.24,y+h-1.82,Z+3.55,1.14,1.44,.12)
  }
  }
- farm.mesh(scene,false);
+ farm.mesh(scene,false);}
  // Soft contact under rolling stock, independent of the terrain scale.
  let shadow=new Batch();shadow.b(0x222429,0,.004,0,11.36,.01,2.585);let shadows=shadow.inst(216,false);
  const modes=[
  [0,5.6,29,54,8.4,2.12,34],[109,2.5,35,49,10,2.05,35],
  [109,-17.67,4.95,.15,2.7,.77,31],[109,-9,112,64,32,1,40],
- [0,-1319,2420,6,39,0,41],[217,0,29,-58,13,2,37]
+ [0,-1319,2420,6,39,0,41],[217,0,29,-58,13,2,37],null,[0,17,5,0,1,2,58],[0,-5,47,-48,13,1.9,41]
  ];
  let state=modes[0].slice(1),mode=0,lock=null,from=null,start=0,extra=0,tilt=0,zoom=1,W=0,H=0,hold=null;
  function choose(m,idx=null,now=false){
- mode=m;extra=tilt=0;zoom=1;lock=idx;
+ const prevMode=mode;mode=m;extra=tilt=0;zoom=1;lock=idx;
  let v=modes[m], target=[...v]; if(idx!==null)target=[idx,0,22,38,16,2.05,38];
- from=now?null:[...state];state=target.slice(1);start=performance.now();return mode
+ from=now||m===7||prevMode===7||m===4||prevMode===4||Math.abs(state[1]-target[2])>45?null:[...state];state=target.slice(1);start=performance.now();return mode
  }
  canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);hold=[e.clientX,e.clientY,extra,tilt]});
  canvas.addEventListener('pointerup',()=>hold=null);canvas.addEventListener('pointercancel',()=>hold=null);
@@ -373,6 +425,7 @@ function wagon(detail){
  if(!canvas.clientWidth)return;
  let w=canvas.clientWidth,h=canvas.clientHeight;
  if(w!==W||h!==H){W=w;H=h;renderer.setPixelRatio(software?1:Math.min(1.77,window.devicePixelRatio||1));renderer.setSize(w,h,false);cam.aspect=w/h}
+ const cab=mode===7&&!shot;
  let idx=lock===null?modes[mode][0]:lock;
  let axis=data.x-offset[idx],v=state;
  if(from){let t=s(sat((performance.now()-start)/820));v=state.map((a,i)=>mix(from[i],a,t));if(t>=1)from=null}
@@ -383,23 +436,37 @@ function wagon(detail){
  let z=r*Math.cos(pitch);
  cam.fov=fov;cam.near=Math.max(.19,r/115);cam.far=7400;cam.updateProjectionMatrix();
  cam.position.set(focus+z*Math.sin(yaw),dy+r*Math.sin(pitch),z*Math.cos(yaw));cam.lookAt(focus,dy,0);
- sky.position.copy(cam.position);scene.fog.density=mix(.00181,.000163,sat(r/1700));
- light.target.position.set(Math.round(focus),alt(focus),0);light.position.copy(light.target.position).add(V(68,93,63));
+ let look=0,pitchcab=0;
+ if(cab){
+  look=Math.min(.32,Math.max(-.32,extra*.0037));pitchcab=Math.min(.13,Math.max(-.12,-tilt*.005));
+  let eye=axis+16.54,bob=.003*Math.cos(axis*.52)+.002*Math.sin(axis*.774);
+  cam.position.set(eye,alt(eye)+3.59+bob,.295);
+  cam.lookAt(eye+30,cam.position.y+30*(grade(eye)-.132+pitchcab),.295-30*look+.012*Math.cos(eye*.34));
+  cam.fov=(cam.aspect<1.48?72:68)*Math.min(1.11,Math.max(.64,zoom));cam.near=.27;cam.updateProjectionMatrix();
+ }
+ sky.position.copy(cam.position);scene.fog.density=mix(evening?.00167:.00123,.000153,sat(r/1780));
+ valley?.(focus,r,cam,data.t);
+ light.target.position.set(Math.round(focus),alt(focus),0);light.position.copy(light.target.position).add(evening?V(93,28,40):V(77,96,62));
  rails(focus);
- let ns=[0,0,0],nc=0;
+ let ns=[0,0,0],nc=0;nRoll=0;
+ fire.opacity=evening?.97:.64;skyGlass.color.set(evening?0xffb280:0xe7faff);
  for(let j=0;j<218;j++){
  let x=data.x-offset[j],y=alt(x),a=grade(x),dist=Math.abs(x-focus);
+ if(!cab&&dist<62&&r<120)wheelsAt(x,y,a,j===0||j===109);
  if(j===0||j===109){
- let train=locos[+(j===109)];train.position.set(x,y,0);train.rotation.z=a;continue
+ let train=locos[+(j===109)];train.visible=!cab;train.position.set(x,y,0);train.rotation.z=a;continue
  }
- let k=dist<Math.min(79,r*1.05+22)&&r<160?2:dist<280&&r<600?1:0;stamp(cars[k],ns[k]++,x,y,0,a);
+ if(cab)continue;let k=dist<Math.min(79,r*1.05+22)&&r<160?2:dist<280&&r<600?1:0;stamp(cars[k],ns[k]++,x,y,0,a);
  stamp(shadows,nc++,x,y,0,a)
  }
- for(let i=0;i<3;i++)flush(cars[i],ns[i]);flush(shadows,nc);
- renderer.render(scene,cam)
+ for(let i=0;i<3;i++)flush(cars[i],ns[i]);flush(shadows,nc);flush(rolling,nRoll);
+ renderer.render(scene,cam);
+ if(cab){if(!cockpit)cockpit=buildCab(T,renderer);cockpit(data,cam.aspect,evening,pitchcab,look)}
  }
  function project(x,h){
  let v=V(x,alt(x)+h,0).project(cam);return [(v.x+1)*W/2,(1-v.y)*H/2,v.z]
  }
- return{choose,draw,renderer,project,software,inMotion:()=>!!(from||hold),reset:()=>{extra=tilt=0;zoom=1}}
+ function dusk(on){evening=on;sky.material.uniforms.dusk.value=+on;scene.fog.color.set(on?0xe4a683:0xccdeec);
+ light.color.set(on?0xffac66:0xfff1dd);light.intensity=on?2.75:2.53;amb.color.set(on?0x99b5e1:0xe7f2ff);amb.intensity=on?1.25:1.88;amb.groundColor.set(on?0x745f63:0xb6ada7)}
+ dusk(false);return{choose,draw,renderer,project,software,dusk,inMotion:()=>!!(from||hold),reset:()=>{extra=tilt=0;zoom=1}}
 }
